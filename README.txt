@@ -1,8 +1,47 @@
-STILLROOM V10.6 — UNIFIED DAILY RITUALS + GOOGLE SYNC FOR GITHUB PAGES
+STILLROOM V10.8.2 — ANIMATED LIBRARY + GOOGLE SYNC FOR GITHUB PAGES
 
 This upgrade uses the V10 Google Sync GitHub build you have already configured. It preserves Adaptive Daily Planner, the living garden, animated iced hydration, existing themes, planning, library, journals, habits, money and JSON backup features. No actual personal study or planner entries are embedded.
 
-WHAT'S NEW — V10.6
+WHAT'S NEW — V10.8.2
+- Three Library sections now use animated book spines, a miniature DVD, and a folder with papers, with a selected-tab highlight and responsive layout.
+- Open a film or audiobook: its disc slides out and rotates continuously, including the printed artwork, while the case remains stationary. The disc spins automatically by default, with a small pause/resume control.
+- Other animations respect reduced-motion preferences. The disc still spins on opening as requested; use its pause button to stop rotation.
+- Existing Google connection and saved records are unchanged. Browser preview verified the running disc, stationary case and pause/resume. Real-device Google sign-in was not retested.
+
+PREVIOUS VERSION — V10.8.1
+- Tap a book cover or spine to open the animated paper book and its private reading journal over the darkened shelf. Audiobooks and films use a collectible case with a sliding, spinning disc. The disc uses the saved cover/poster. Close returns to the shelf. Reduced-motion settings disable other animations; V10.8.2 keeps the disc spinning until paused.
+- Tap rating stars directly in a journal. Edit detailed personal reports including what you loved/disliked, favorite scenes or characters, memorable quotes, takeaways and recommendations. Existing reviews, ratings, reading logs, and episode progress remain attached to the same records.
+- Choose multiple genres in book and film editors, add custom genres, and tap a genre to filter the collection. Saved links have custom hashtags and tappable tag filters.
+- Tap a saved link to open a resource journal with a visual preview, external-link and copy controls, author, saved date, notes, takeaways, editable quotes and photo attachments. Add up to 12 compressed photos per resource, one at a time; choose local photos or paste copied images (clipboard support varies by browser). Keep original high-resolution photos separately.
+- Optional Fetch public preview sends only the entered public URL to Microlink's public endpoint. No API key, paid plan, or new Firebase service is configured. The service can fail, rate-limit, or be blocked by individual websites; never fetch private/login-only URLs. Manual metadata and thumbnails remain available. Remote preview images may require internet; successfully imported images are saved offline. Actual live third-party preview fetching was not verified, but the metadata handling was tested with a simulated response.
+- Existing per-record Google sync configuration, local storage keys, theme and planner data preserved. Simulated two-device tests cover new genre/review/quote/photo fields. Actual Google authentication and real-device gallery permissions have not been re-tested.
+- Back up the JSON before upgrading GitHub Pages files and update all devices. The ChatGPT preview uses a separate local store and does not connect to your production Firebase.
+
+PREVIOUS VERSION — V10.8
+- Library > Bookshelf now shows clickable book covers or spines on furniture-style shelves, grouped into currently reading, finished, to be read and other titles. Cards retain detailed progress and ratings. The dashboard Reading nook shares the chosen shelf finish.
+- Choose among seven shelf finishes (Honey oak, Dark walnut, Rosewood, Sage lacquer, Ivory linen, Midnight blue, Plum velvet) with a preview of each. The finish also colors the Cinema poster wall and does not change your planner theme.
+- Add an existing or new book as Print book, E-book or Audiobook. Audiobooks appear as vinyl-style discs. Enter an optional duration in minutes and starting minutes listened; log listening sessions; reaching the duration marks it finished. Listening adds minutes only, not fictitious reading pages or Read habit credit. Manual finish also works with an unknown duration.
+- Books and movies have an optional Recommended by field and a Recommendations filter. The private report/review retains the five-star rating, old review, and optional prompts for what stayed with you and whether you would recommend it. No reviews are published.
+- Cinema offers a framed poster wall and detailed card layout. Tap a poster to open the existing review, watch history, episode checklist and favorite option. Uploaded covers and posters remain intact; no automatic search or download of artwork is added.
+- Saved links, finance, habits, garden, rituals, study & career, journal and the Firebase project are unchanged. Existing records are extended in place, with preference and new fields synced using the existing per-record Firestore format. Back up JSON before replacing your GitHub Pages files and upgrade both devices.
+- Verified the library UI with temporary test data, audiobook logging/finish, saved shelf finishes, film review rating, and simulated two-device sync. Actual Firebase sign-in on your account has not been tested. Private ChatGPT revision preview is local only.
+
+PREVIOUS VERSION — V10.7
+- Money now has a dedicated Financial Independence dashboard with Overview, Transactions, Commissions and Savings tabs. Track earned income against an editable monthly target; allowance and gifts do not count as earned income. Net cash flow means recorded income minus recorded expenses, not a bank balance.
+- Plan & targets: edit monthly budget, expected allowance, round-trip daily fare, other monthly essentials, and earned-income target. Default expected allowance is PHP 1,000 and fare is PHP 40. These are planning assumptions, not automatically added transactions. The income target initially follows your existing budget; edit it freely. Planning settings apply to all months until edited.
+- Internship transport estimate uses the saved duty schedule, actual attendance exceptions and projected completion, with actual expenses recorded separately. January 2027 starts with 20 scheduled days (PHP 800 fare), before attendance exceptions.
+- Track commissions with client, project, fee, due date, status, and notes. Record partial or full received payments; each payment creates one linked income transaction. Editing/deleting a payment updates the outstanding balance. Deleting a commission preserves its income transactions. Quotes and inquiries are not counted as expected confirmed income.
+- Savings funds retain their old saved balances as opening balances. Deposits and withdrawals have individual dated records; they are transfers, not income/expenses. You can export monthly transaction CSVs in the Transactions tab. Income and expense history shows six months.
+- The Today widget stays compact; tapping Fare opens a confirmation/edit form rather than silently creating an expense. Existing planner, rituals, garden, journal, study & career, library and Google project are preserved.
+- New finance preferences, commission records, savings movements, and linked payments use the existing per-record Firestore sync. Upgrade every device to V10.7 together; back up your JSON first and verify the real Google sign-in and synchronization. Private revision preview is local only.
+- Verified browser dashboard, January fare projection, partial commission payment and removal; simulated finance logic, garden/ritual regression and two-device sync. Actual Firebase sign-in has not been tested on your account.
+
+PREVIOUS VERSION — V10.6.1
+- Garden flower choices now render as distinct Daisy, Tulip, Lavender and Sunflower shapes in the habit cards, bloom line, and garden nursery.
+- The habit editor previews the selected full flower immediately. An incomplete habit shows a small bud; reached goals bloom. Accepted lower energy-based ritual targets also bloom in the nursery.
+- Existing progress, habit IDs, XP, main tree scoring and Firebase configuration are unchanged. Verified with simulated habit edits, shared ritual goals, scoring, and the interactive private browser preview. Real Firebase sync must still be checked on your own devices.
+
+PREVIOUS VERSION — V10.6
 - Today > Daily rituals is now a single Morning / Evening / Anytime habit panel. Choose energy, confirm suggested items, and the original floral cards and bloom line appear in the same dashboard panel. After acceptance, Energy and Selection buttons let you change the routine. The redundant dashboard routine shortcut is removed.
 - Cards use the actual habit log for the date. Morning water can bloom at 2 glasses but the hydration widget tracks the full daily target; stretching and movement use the same total, and journaling uses the existing journal habit. Multiple rituals sharing the same habit use the same daily total, not separate sessions. Use the +, − and Log controls to record actual amounts. A numeric completed bloom will not erase the total if tapped again.
 - Edit ritual library: select a linked existing habit, or leave it unlinked and a new habit is created only when accepted. Assigning an existing habit to Morning or Evening in Manage habits makes it eligible for steady-energy recommendations unless already linked to that period. Individual goals and units are editable; optional ritual targets are in the linked habit's unit. All habits remain accessible in View all and Manage. Anytime shows habits outside the ritual library.
