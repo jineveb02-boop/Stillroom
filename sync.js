@@ -1,126 +1,97 @@
-/* Offline-first, record-level synchronization. Account IDs are obtained from the authenticated server. */
+/* Stillroom Google Cloud Sync — local-first, per-record revisions and explicit conflicts. */
 (()=>{
-  const key='stillroom-sync-v2', supported=location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1';
-  const arrays=new Set(['habits','tasks','events','goals','journals','books','media','links','transactions','notes','vision','resets','focusLogs','savings','readingLogs','bookNotes','watchLogs','projects','habitPauses']);
-  const maps=new Set(['sleep','moods','gratitude','gardenRest','gardenDecor','weekPlans','yearPlans','dayPriorities','dailyPlans']);
-  let meta={ready:false,account:null,hashes:{},dirty:{},paused:false,last:null,base:null,conflicts:{}};
-  try {meta={...meta,...JSON.parse(localStorage.getItem(key)||'{}')}}catch{}
-  let busy=false,status=supported?'Checking connection':'Offline file',error='',timeout;
-  const persist=()=>{try{localStorage.setItem(key,JSON.stringify(meta))}catch{}};
-  function encode(s){
-    const out={};
-    for(const k of Object.keys(defaults())){
-      let v=s[k];
-      if(k==='logs'){for(const [d,row] of Object.entries(v||{}))for(const [id,n] of Object.entries(row||{}))out['logs|'+d+'|'+id]=n}
-      else if(arrays.has(k)){(Array.isArray(v)?v:[]).forEach((item,i)=>{let id=item.id||item.start||('legacy-'+(item.date||'')+'-'+i);out[k+'|'+id]=item})}
-      else if(maps.has(k)){for(const [d,n] of Object.entries(v||{}))out[k+'|'+d]=n}
-      else if(v!==undefined)out[k]=v;
-    }return out;
-  }
-  function decode(records){
-    const fresh=defaults();for(const k of arrays)fresh[k]=[];for(const k of maps)fresh[k]={};fresh.logs={};
-    for(const [key,v] of Object.entries(records)){if(v===null||v===undefined)continue;let [k,id,id2]=key.split('|');if(!(k in fresh))continue;
-      if(k==='logs'&&id&&id2){fresh.logs[id]??={};fresh.logs[id][id2]=v}
-      else if(arrays.has(k)&&id){fresh[k].push(v)}
-      else if(maps.has(k)&&id){fresh[k][id]=v}
-      else if(!id&&!arrays.has(k)&&!maps.has(k)&&k!=='logs')fresh[k]=v;
-    }
-    return fresh;
-  }
-  function fingerprint(v){let s=JSON.stringify(v),h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)+':'+s.length}
-  function hashes(rec){return Object.fromEntries(Object.entries(rec).filter(([,v])=>v!==null).map(([k,v])=>[k,fingerprint(v)]))}
-  function markChanges(){
-    if(!meta.ready)return;
-    const current=hashes(encode(state));const old=meta.hashes||{};
-    for(const k of new Set([...Object.keys(current),...Object.keys(old)]))if(current[k]!==old[k]&&!(old[k]===undefined&&((k==='customCategories'&&!state.customCategories.length)||(k==='gardenAutoSeason'&&!state.gardenAutoSeason))))meta.dirty[k]=uid();
-    meta.hashes=current;persist();
-  }
-  function updateBadge(){
-    let el=document.getElementById('syncBadge');const pending=Object.keys(meta.dirty||{}).length;
-    if(el){el.textContent=''+(status==='Synced'?'✓ ':status==='Syncing'?'↻ ':status==='Offline'?'☁ ':'◌ ')+status+(pending&&status!=='Syncing'?' · '+pending:'');el.classList.toggle('sync-ok',status==='Synced');el.title=error||'Your planner saves locally and syncs when online'}
-    const conflicts=Object.keys(meta.conflicts||{}).length;const panel=document.getElementById('syncConflicts');if(panel)panel.hidden=!conflicts;const info=document.getElementById('syncDetail');if(info)info.textContent=(conflicts?conflicts+' conflicting record(s) · ':'')+(error?error+' · ':'')+((meta.last?'Last synced '+new Date(meta.last).toLocaleString()+' · ':'')+(pending?pending+' pending change'+(pending===1?'':'s'):'Saved on this device'));
-  }
-  function setStatus(s,e=''){status=s;error=e;updateBadge()}
-  async function request(payload){
-    const r=await fetch('/api/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),credentials:'same-origin',cache:'no-store'});
-    if(r.status===401||r.redirected||!r.headers.get('content-type')?.includes('application/json'))throw Object.assign(new Error('Sign in using the same ChatGPT account on both devices.'),{auth:true});
-    if(!r.ok)throw new Error('Cloud sync is temporarily unavailable ('+r.status+'). Your entries remain on this device.');
-    const j=await r.json();if(!j.account)throw new Error('Cloud identity was not returned.');return j;
-  }
-  const meaningful=s=>Object.keys(s.dailyPlans||{}).length>0||Object.keys(s.yearPlans||{}).length>0||Object.keys(s.dayPriorities||{}).length>0||Object.keys(s.weekPlans||{}).length>0||Object.keys(s.logs||{}).length>0||Object.keys(s.moods||{}).length>0||Object.keys(s.sleep||{}).length>0||Object.keys(s.gratitude||{}).length>0||[...arrays].filter(k=>k!=='habits').some(k=>s[k]?.length);
-  function initialMerge(remote,local){
-    if(!Object.keys(remote).length)return local;
-    if(!meaningful(state))return {...remote,gardenStarted:remote.gardenStarted||local.gardenStarted||today()};
-    const merged={...remote,gardenStarted:remote.gardenStarted||local.gardenStarted||today()},idMap={};
-    const remoteHabits=Object.entries(remote).filter(([k,v])=>k.startsWith('habits|')&&v);
-    for(const [k,v] of Object.entries(local))if(k.startsWith('habits|')&&v){let same=remoteHabits.find(([,h])=>h.name?.toLowerCase()===v.name?.toLowerCase());if(same)idMap[k.split('|')[1]]=same[0].split('|')[1];else if(!(k in merged))merged[k]=v}
-    for(const [k,v] of Object.entries(local)){
-      const [group,d,id]=k.split('|');if(!d||group==='habits')continue;
-      const target=group==='logs'&&idMap[id]?'logs|'+d+'|'+idMap[id]:k;
-      if(!(target in merged))merged[target]=v;
-    }return merged;
-  }
-  function applyRecords(records){
-    state=decode(records);
-    try{localStorage.setItem('stillroom-v1',JSON.stringify(state))}catch{toast('Device storage is full; cloud copy remains available.')}
-    meta.hashes=hashes(encode(state));persist();render();
-  }
-  async function syncNow(manual=false){
-    if(!supported){setStatus('Offline file','Use the installed hosted app for automatic cloud sync.');if(manual)toast(error);return}
-    if(meta.paused){if(manual){meta.paused=false;persist()}else{setStatus('Sync paused');return}}
-    if(!navigator.onLine){setStatus('Offline','Changes are saved here and will sync after reconnecting.');if(manual)toast(error);return}
-    if(busy)return;
-    if((modal?.open||document.activeElement?.matches('input, textarea, select'))&&!manual){clearTimeout(timeout);timeout=setTimeout(()=>syncNow(),2500);return}
-    busy=true;setStatus('Syncing');
-    try{
-      markChanges();
-      let cloud=await request({read:true}),remote=Object.fromEntries(cloud.records||[]);
-      if(meta.ready&&meta.account&&meta.account!==cloud.account){meta.paused=true;persist();throw new Error('This device contains data linked to another account. Export a backup before switching accounts.')}
-      if(!meta.ready){
-        const merged=initialMerge(remote,encode(state));
-        meta.ready=true;meta.account=cloud.account;meta.dirty={};meta.hashes=hashes(merged);
-        for(const [k,v] of Object.entries(merged))if(!(k in remote)||fingerprint(v)!==fingerprint(remote[k]))meta.dirty[k]=uid();
-        applyRecords(merged);
-      }
-      markChanges();
-      const current=encode(state),remoteHashes=hashes(remote),currentHashes=hashes(current);
-      if(!meta.base)meta.base=remoteHashes;
-      meta.conflicts={};
-      for(const k of Object.keys(meta.dirty))if(remoteHashes[k]!==meta.base[k]&&currentHashes[k]!==remoteHashes[k])meta.conflicts[k]=remoteHashes[k]??null;
-      const sent=Object.fromEntries(Object.entries(meta.dirty).filter(([k])=>!(k in meta.conflicts)));
-      const changes=Object.entries(sent).map(([k,v])=>[k,Object.hasOwn(current,k)?current[k]:null]);
-      for(let i=0;i<changes.length;){let batch=[],n=0;while(i<changes.length&&batch.length<50){let size=JSON.stringify(changes[i]).length;if(batch.length&&n+size>3_800_000)break;batch.push(changes[i++]);n+=size}await request({records:batch});}
-      for(const [k,token] of Object.entries(sent))if(meta.dirty[k]===token)delete meta.dirty[k];
-      persist();
-      const latest=changes.length?await request({read:true}):cloud;
-      // Keep changes made during the network round trip, including deletions.
-      markChanges();const now=encode(state), result=Object.fromEntries(latest.records||[]);
-      for(const k of Object.keys(meta.dirty))result[k]=Object.hasOwn(now,k)?now[k]:null;
-      const a=hashes(result),b=hashes(now);const changed=Object.keys(a).length!==Object.keys(b).length||Object.keys(a).some(k=>a[k]!==b[k]);
-      meta.last=Date.now();meta.account=latest.account;
-      const prior=meta.base;meta.base=hashes(Object.fromEntries(latest.records||[]));
-      for(const k of Object.keys(meta.conflicts)){if(prior[k]===undefined)delete meta.base[k];else meta.base[k]=prior[k]}
-      if(changed)applyRecords(result);else{meta.hashes=hashes(now);persist()}
-      setStatus(Object.keys(meta.conflicts).length?'Review conflicts':Object.keys(meta.dirty).length?'Pending':'Synced');
-      if(manual)toast(Object.keys(meta.conflicts).length?'Review sync conflicts in Settings.':'Planner synced');
-      if(Object.keys(meta.dirty).some(k=>!(k in meta.conflicts))){clearTimeout(timeout);timeout=setTimeout(()=>syncNow(),800)}
-    }catch(err){setStatus(!navigator.onLine?'Offline':err.auth?'Sign in':'Sync pending',err.message||'Saved on device.');if(manual)toast(error)}
-    finally{busy=false}
-  }
-  window.stillroomResolveConflicts=async mode=>{
-    if(busy||!supported||!navigator.onLine){toast('Reconnect and wait for the current sync to finish.');return}
-    const keys=Object.keys(meta.conflicts||{});if(!keys.length)return;
-    if(mode==='local'){for(const k of keys){if(meta.conflicts[k]===null)delete meta.base[k];else meta.base[k]=meta.conflicts[k]}meta.conflicts={};persist();return syncNow(true)}
-    busy=true;try{let cloud=await request({read:true});if(cloud.account!==meta.account)throw Error('Account changed. Export a backup before switching accounts.');markChanges();const remote=Object.fromEntries(cloud.records||[]),rh=hashes(remote),local=encode(state);for(const k of keys){if(Object.hasOwn(remote,k))local[k]=remote[k];else delete local[k];delete meta.dirty[k];if(rh[k]===undefined)delete meta.base[k];else meta.base[k]=rh[k]}meta.conflicts={};applyRecords(local);setStatus('Pending');toast('Cloud versions restored for conflicting entries.')}catch(e){setStatus('Sync pending',e.message);toast(e.message)}finally{busy=false}syncNow();
-  };
-  window.paintSyncBadge=updateBadge;
-  window.stillroomChanged=()=>{markChanges();if(!meta.paused&&supported){setStatus(navigator.onLine?'Pending':'Offline');clearTimeout(timeout);timeout=setTimeout(()=>syncNow(),950)}};
-  window.stillroomSyncNow=syncNow;
-  window.stillroomSyncPause=()=>{meta.paused=!meta.paused;persist();if(meta.paused)setStatus('Sync paused');else syncNow(true)};
-  window.addEventListener('online',()=>syncNow());
-  window.addEventListener('offline',()=>setStatus('Offline','Local changes will sync when connected.'));
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});
-  window.addEventListener('storage',e=>{if(e.key==='stillroom-v1'&&!busy){try{state={...defaults(),...JSON.parse(e.newValue)};meta={...meta,...JSON.parse(localStorage.getItem(key)||'{}')};render()}catch{}}});
-  setInterval(()=>{if(!document.hidden)syncNow()},20000);
-  updateBadge();setTimeout(()=>syncNow(),600);
+'use strict';
+const META='stillroom-google-v1',STATE='stillroom-v1',supported=location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname);
+const config={apiKey:'AIzaSyDZrsTxa5U21NuIri7a97QfKOwtDf2phGE',authDomain:'stillroom-646b3.firebaseapp.com',projectId:'stillroom-646b3',storageBucket:'stillroom-646b3.firebasestorage.app',messagingSenderId:'271124034733',appId:'1:271124034733:web:0e746becd5c64b45b88224'};
+const SDK='https://www.gstatic.com/firebasejs/13.5.1/';
+const arrays=new Set(['habits','tasks','events','goals','journals','books','media','links','transactions','notes','vision','resets','focusLogs','savings','readingLogs','bookNotes','watchLogs','projects','habitPauses','studyTopics','studySessions','mockExams','hubItems','teachingLogs','mandarinWords']);
+const maps=new Set(['sleep','moods','gratitude','gardenRest','gardenDecor','weekPlans','yearPlans','dayPriorities','dailyPlans','hubPrefs']);
+const own=(obj,k)=>Object.prototype.hasOwnProperty.call(obj,k),nullmap=()=>Object.create(null),safeKey=k=>typeof k==='string'&&k.length>0&&k.length<850&&!['__proto__','prototype','constructor'].includes(k),cleanMap=o=>{let m=nullmap();for(const [k,v] of Object.entries(o||{}))if(safeKey(k))m[k]=v;return m};
+const blank=()=>({ready:false,account:null,hashes:{},dirty:{},base:{},conflicts:{},paused:false,last:null});
+let meta=blank();try{meta={...meta,...JSON.parse(localStorage.getItem(META)||'{}')}}catch{};for(const k of ['hashes','dirty','base','conflicts'])meta[k]=cleanMap(meta[k]);
+let status=supported?'Starting Google sync':'Offline file',detail='',sdk=null,auth=null,db=null,user=null,unsub=null,remote=null,busy=false,loading=false,timer=null,choice=false,connectedAt=0,signing=false,epoch=0,needsHydrate=false;
+const textDecoder=new TextDecoder(),textEncoder=new TextEncoder();
+function persist(){try{localStorage.setItem(META,JSON.stringify(meta));return true}catch{setStatus('Storage full','Export a backup. Cloud sync metadata could not be saved.');return false}}
+function encode(s){const out=nullmap();for(const k of Object.keys(s)){if(!safeKey(k)||k.includes('|'))continue;const v=s[k];if(k==='logs'){for(const[d,row]of Object.entries(v||{}))for(const[id,n]of Object.entries(row||{}))if(safeKey(d)&&safeKey(id)&&!d.includes('|')&&!id.includes('|'))out['logs|'+d+'|'+id]=n}
+else if(arrays.has(k)){(Array.isArray(v)?v:[]).forEach((item,i)=>{if(!item||typeof item!=='object')return;const id=String(item.id||item.start||('legacy-'+(item.date||'')+'-'+i));if(safeKey(id)&&!id.includes('|'))out[k+'|'+id]=item})}
+else if(maps.has(k)){for(const[d,n]of Object.entries(v||{}))if(safeKey(d)&&!d.includes('|'))out[k+'|'+d]=n}
+else if(v!==undefined)out[k]=v;}return out;}
+function decode(rec){const fresh=defaults();for(const k of arrays)if(own(fresh,k))fresh[k]=[];for(const k of maps)if(own(fresh,k))fresh[k]={};fresh.logs={};for(const[key,v]of Object.entries(rec)){if(!safeKey(key)||v===undefined)continue;const [k,id,id2,...extra]=key.split('|');if(extra.length||!safeKey(k)||(id&&!safeKey(id))||(id2&&!safeKey(id2)))continue;
+if(k==='logs'&&id&&id2){fresh.logs[id]??={};fresh.logs[id][id2]=v}
+else if(arrays.has(k)&&id&&!id2){fresh[k]??=[];fresh[k].push(v)}
+else if(maps.has(k)&&id&&!id2){fresh[k]??={};fresh[k][id]=v}
+else if(!id&&!arrays.has(k)&&!maps.has(k)&&k!=='logs')fresh[k]=v;}
+return fresh;}
+function fp(v){const s=JSON.stringify(v);let h=2166136261,j=5381;for(let i=0;i<s.length;i++){const n=s.charCodeAt(i);h=Math.imul(h^n,16777619);j=Math.imul(j^n,5)+0x9e3779b9|0}return (h>>>0).toString(36)+':'+(j>>>0).toString(36)+':'+s.length}
+function hashes(rec){const out=nullmap();for(const[k,v]of Object.entries(rec))out[k]=fp(v);return out}
+function markChanges(){if(!meta.ready)return;const now=hashes(encode(state));for(const k of new Set([...Object.keys(now),...Object.keys(meta.hashes||{})]))if(now[k]!==meta.hashes[k])meta.dirty[k]=uid();meta.hashes=now;persist()}
+function docId(key){let a=textEncoder.encode(key),raw='';for(let i=0;i<a.length;i++)raw+=String.fromCharCode(a[i]);return 'r_'+btoa(raw).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function parts(payload){let chunks=[];for(let i=0;i<payload.length;){let end=Math.min(i+120000,payload.length);const c=payload.charCodeAt(end-1);if(end<payload.length&&c>=0xd800&&c<=0xdbff)end--;chunks.push(payload.slice(i,end));i=end}return chunks.length?chunks:['']}
+function parseSnapshot(snap){const docs=new Map(),records=nullmap();snap.forEach(d=>docs.set(d.id,d.data()));for(const[id,m]of docs){if(m.kind!=='record'||!safeKey(m.key)||id!==docId(m.key)||typeof m.rev!=='string')continue;if(m.deleted===true){records[m.key]={rev:m.rev,deleted:true,hash:null};continue}if(!Number.isInteger(m.parts)||m.parts<1||m.parts>60)throw Error('An invalid cloud record was detected. No data was replaced.');let str='';for(let i=0;i<m.parts;i++){const p=docs.get(id+'_p'+i);if(!p||p.rev!==m.rev||typeof p.payload!=='string')throw Error('Cloud record is incomplete. Waiting for a complete copy.');str+=p.payload}let value=JSON.parse(str);if(fp(value)!==m.hash)throw Error('Cloud record integrity check failed. No data was replaced.');records[m.key]={rev:m.rev,deleted:false,hash:m.hash,value};}return records;}
+const live=r=>{let res=nullmap();for(const[k,e]of Object.entries(r||{}))if(!e.deleted)res[k]=e.value;return res};
+const rev=(r,k)=>r[k]?.rev??null;
+const same=(r,k,currentHash)=>r[k]?.deleted||!r[k]?currentHash===undefined:r[k].hash===currentHash;
+const canApply=()=>!modal?.open&&!document.activeElement?.matches('input,textarea,select,[contenteditable=true]');
+function updateBadge(){let el=document.getElementById('syncBadge'),pending=Object.keys(meta.dirty).length,conflicts=Object.keys(meta.conflicts).length;if(el){el.textContent=(status==='Synced'?'✓ ':status==='Syncing'?'↻ ':status==='Offline'?'☁ ':'◌ ')+status+(pending&&status!=='Syncing'?' · '+pending:'');el.classList.toggle('sync-ok',status==='Synced');el.title=detail||'Saved on device; Google sync when connected'}
+let info=document.getElementById('syncDetail');if(info)info.textContent=[detail,meta.last?'Last confirmed '+new Date(meta.last).toLocaleString():'',pending?pending+' pending change'+(pending===1?'':'s'):'Saved on this device',conflicts?conflicts+' conflict'+(conflicts===1?'':'s'):''].filter(Boolean).join(' · ');
+const account=document.getElementById('googleAccount');if(account)account.textContent=user?user.email||'Google account connected':(meta.account?'Signed out — your local data is retained':'No Google account connected');
+const connect=document.getElementById('googleConnect');if(connect){connect.hidden=!!user||!supported;connect.disabled=loading||signing;connect.textContent=loading?'Loading Google…':sdk?'Continue with Google':'Retry Google connection'}
+const disconnect=document.getElementById('googleDisconnect');if(disconnect)disconnect.hidden=!user;const choose=document.getElementById('googleInitialChoice');if(choose)choose.hidden=!choice;const conflict=document.getElementById('syncConflicts');if(conflict)conflict.hidden=!conflicts;const pause=document.getElementById('googlePause');if(pause)pause.textContent=meta.paused?'Resume sync':'Pause sync';}
+function setStatus(s,d=''){status=s;detail=d;updateBadge()}
+function queue(ms=700){clearTimeout(timer);timer=setTimeout(()=>syncNow(false),ms)}
+function apply(rec){const h=hashes(rec),now=hashes(encode(state));if(Object.keys(h).length===Object.keys(now).length&&Object.keys(h).every(k=>h[k]===now[k])){meta.hashes=now;return true}const next=decode(rec);try{localStorage.setItem(STATE,JSON.stringify(next));}catch{setStatus('Storage full','Could not store cloud data on this device. Back up and free space.');return false}state=next;meta.hashes=hashes(encode(state));render();return true}
+function firstSetup(mode){if(!remote||!user||busy||!canApply())return;const cloud=live(remote),local=encode(state),cloudExists=Object.keys(remote).length>0;
+if(mode==='auto'&&cloudExists){choice=true;setStatus('Choose sync setup','Existing cloud progress found. Choose how to connect this device in Settings.');return}
+let result=cleanMap(cloud),dirty=nullmap(),base=nullmap(),conflicts=nullmap();for(const k of Object.keys(remote))base[k]=remote[k].rev;
+if(!cloudExists){result=local;for(const k of Object.keys(local))dirty[k]=uid()}
+else if(mode==='merge'){
+const remoteHabits=Object.entries(cloud).filter(([k])=>k.startsWith('habits|')),idMap=nullmap();
+for(const[k,v]of Object.entries(local)){if(!k.startsWith('habits|'))continue;const match=remoteHabits.find(([,r])=>String(r?.name||'').trim().toLowerCase()===String(v?.name||'').trim().toLowerCase());if(match&&match[0]!==k)idMap[k.split('|')[1]]=match[0].split('|')[1];}
+for(const[k0,v0]of Object.entries(local)){let k=k0,v=v0;const [g,d,id]=k.split('|');if(!d)continue; // cloud preferences win during an initial merge
+if(g==='habits'&&idMap[d]){k='habits|'+idMap[d];v={...v,id:idMap[d]};if(own(cloud,k))continue} // retain established habit definitions
+if(g==='logs'&&idMap[id])k='logs|'+d+'|'+idMap[id];
+if(own(result,k)&&fp(result[k])===fp(v))continue;
+result[k]=v;dirty[k]=uid();if(own(remote,k)){conflicts[k]={rev:remote[k].rev};delete base[k]}}
+}
+const old=meta;meta={...blank(),ready:true,account:user.uid,base,dirty,conflicts,hashes:hashes(result)};
+if(!apply(result)){meta=old;return}if(!persist()){meta=old;return}choice=false;connectedAt=Date.now();setStatus('Connected','This device is linked to your Google account.');queue(50)}
+function processRemote(){if(!remote||!meta.ready)return false;markChanges();const local=encode(state),currentHashes=hashes(local),result=live(remote);let newConflict=nullmap();let newBase=cleanMap(meta.base);
+for(const k of new Set([...Object.keys(remote),...Object.keys(meta.base),...Object.keys(meta.dirty)])){
+const cur=rev(remote,k),base=meta.base[k]??null;if(own(meta.dirty,k)){
+if(same(remote,k,currentHashes[k])){delete meta.dirty[k];newBase[k]=cur;continue}
+if(cur!==base||own(meta.conflicts,k))newConflict[k]={rev:cur};
+if(own(local,k))result[k]=local[k];else delete result[k];
+}else{if(cur===null)delete newBase[k];else newBase[k]=cur}}
+if(!apply(result))return false;meta.conflicts=newConflict;meta.base=newBase;persist();return true;}
+const collectionRef=()=>sdk.fs.collection(db,'users',user.uid,'stillroom');
+function firestoreError(e){const c=String(e?.code||'');if(c.includes('permission-denied'))return 'Database permission denied. Check the Firestore Rules tab and publish the Stillroom rules.';if(c.includes('unauthorized-domain'))return 'Authorize this website domain in Firebase Authentication settings.';if(c.includes('popup-blocked'))return 'Google sign-in popup was blocked. Open Stillroom in Chrome and allow popups.';if(c.includes('popup-closed-by-user')||c.includes('cancelled-popup-request'))return 'Google sign-in was cancelled.';if(c.includes('resource-exhausted'))return 'Firebase free quota reached. Your changes are saved locally; try again later.';if(c.includes('unavailable')||c.includes('network'))return 'Network or Firebase unavailable. Your changes remain on this device.';return e?.message||'Cloud sync could not complete. Your data remains local.'}
+function acceptSnapshot(snap,session){if(session!==epoch||!user||snap.metadata?.fromCache||snap.metadata?.hasPendingWrites)return;try{remote=parseSnapshot(snap);needsHydrate=false;queue(120)}catch(e){setStatus('Sync pending',firestoreError(e))}}
+function watch(){if(unsub)unsub();unsub=null;if(!user||meta.paused||!navigator.onLine||(meta.account&&meta.account!==user.uid))return;const gen=epoch;unsub=sdk.fs.onSnapshot(collectionRef(),{includeMetadataChanges:true},s=>acceptSnapshot(s,gen),err=>{if(gen!==epoch)return;unsub=null;setStatus('Sync pending',firestoreError(err))});}
+async function freshRemote(){const gen=epoch,snap=await sdk.fs.getDocsFromServer(collectionRef());if(gen!==epoch)throw Error('Sign-in changed during synchronization.');remote=parseSnapshot(snap);needsHydrate=false;}
+async function writeBatch(list,gen){const ref=collectionRef(),requests=list.map(k=>{const current=encode(state),exists=own(current,k),value=exists?current[k]:undefined,payload=exists?JSON.stringify(value):'',p=exists?parts(payload):[];if(p.length>60)throw Error('One item is too large for cloud sync. Export your backup and reduce the largest photo or entry.');return{k,id:docId(k),exists,value,hash:exists?fp(value):null,parts:p,base:meta.base[k]??null,dirty:meta.dirty[k],rev:uid()}});
+if(gen!==epoch)throw Error('Account changed.');
+const outcome=await sdk.fs.runTransaction(db,async tx=>{const prior=await Promise.all(requests.map(r=>tx.get(sdk.fs.doc(ref,r.id))));let results=[];for(let i=0;i<requests.length;i++){const r=requests[i],old=prior[i].exists()?prior[i].data():null,actual=old?.rev??null;if((r.exists&&old&&!old.deleted&&old.hash===r.hash)||(!r.exists&&(!old||old.deleted))){results.push({k:r.k,rev:actual,dirty:r.dirty,ok:true});continue}if(actual!==r.base){results.push({k:r.k,rev:actual,dirty:r.dirty,ok:false});continue}
+const m={kind:'record',key:r.k,rev:r.rev,deleted:!r.exists,hash:r.hash,parts:r.parts.length,updatedAt:sdk.fs.serverTimestamp()};tx.set(sdk.fs.doc(ref,r.id),m);for(let n=0;n<r.parts.length;n++)tx.set(sdk.fs.doc(ref,r.id+'_p'+n),{kind:'part',rev:r.rev,payload:r.parts[n]});let oldCount=Math.min(60,Math.max(0,Number(old?.parts)||0));for(let n=r.parts.length;n<oldCount;n++)tx.delete(sdk.fs.doc(ref,r.id+'_p'+n));results.push({k:r.k,rev:r.rev,dirty:r.dirty,ok:true});}return results});
+if(gen!==epoch)return;markChanges();for(const r of outcome){if(r.ok){if(r.rev===null)delete meta.base[r.k];else meta.base[r.k]=r.rev;if(meta.dirty[r.k]===r.dirty)delete meta.dirty[r.k];delete meta.conflicts[r.k]}else meta.conflicts[r.k]={rev:r.rev}}persist();
+// A successful transaction is a server confirmation. Patch only the records it wrote;
+// the subscription delivers other devices' changes without re-reading the whole planner after every tap.
+for(const result of outcome){if(!result.ok)continue;const r=requests.find(x=>x.k===result.k);const seen=rev(remote,result.k);if(seen!==r.base&&seen!==result.rev)continue;if(result.rev===null)delete remote[r.k];else remote[r.k]={rev:result.rev,deleted:!r.exists,hash:r.hash,value:r.value};}
+if(outcome.some(r=>!r.ok)){needsHydrate=true;await freshRemote();}}
+async function syncNow(manual=false){if(!supported){setStatus('Offline file','Use the GitHub Pages website for Google sign-in. This file works locally.');if(manual)toast(detail);return}if(!navigator.onLine){setStatus('Offline','Changes stay on this device and sync when you reconnect.');if(manual)toast(detail);return}if(!sdk){if(manual)loadSDK();return}if(!user){setStatus('Google sign-in','Connect your Google account in Settings.');if(manual&&view!=='settings')go('settings');return}if(meta.account&&meta.account!==user.uid){setStatus('Account mismatch','This device is linked to a different Google account. Sign out and use the original account. Your local data is not uploaded.');return}if(meta.paused){setStatus('Sync paused','Your edits remain on this device.');return}if(busy){if(manual)toast('Synchronization is already running.');return}if(!canApply()){queue(1500);return}
+busy=true;const gen=epoch;try{if(!unsub)watch();if(!remote||manual||needsHydrate)await freshRemote();if(gen!==epoch)return;if(!meta.ready){busy=false;firstSetup('auto');return}if(!processRemote())return;
+let pending=Object.keys(meta.dirty).filter(k=>!own(meta.conflicts,k));if(pending.length){setStatus('Syncing','Saving changed records to Google.');const rec=encode(state);while(pending.length&&gen===epoch&&navigator.onLine){let list=[],count=0,bytes=0;while(pending.length&&list.length<20){let k=pending[0],payload=own(rec,k)?JSON.stringify(rec[k]):'',n=parts(payload).length,sz=textEncoder.encode(payload).length;if(list.length&&(count+n>100||bytes+sz>2000000))break;pending.shift();list.push(k);count+=n;bytes+=sz}await writeBatch(list,gen);if(gen!==epoch)return;if(!canApply()){queue(1200);return}if(!processRemote())return;pending=pending.filter(k=>own(meta.dirty,k)&&!own(meta.conflicts,k));}}
+if(gen!==epoch)return;meta.last=Date.now();persist();setStatus(Object.keys(meta.conflicts).length?'Review conflicts':Object.keys(meta.dirty).length?'Pending':'Synced',Object.keys(meta.conflicts).length?'Choose which version to keep in Settings.':'Google cloud data confirmed.');if(manual)toast(Object.keys(meta.conflicts).length?'Review conflicts in Settings.':'Planner synchronized');if(Object.keys(meta.dirty).some(k=>!own(meta.conflicts,k)))queue();}
+catch(e){setStatus(navigator.onLine?'Sync pending':'Offline',firestoreError(e));if(manual)toast(detail)}finally{busy=false}}
+async function loadSDK(){if(!supported||sdk||loading||!navigator.onLine)return;loading=true;setStatus('Loading Google','Connecting to the Firebase SDK.');try{const [core,authlib,fs]=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-auth.js'),import(SDK+'firebase-firestore.js')]);const app=core.initializeApp(config);auth=authlib.getAuth(app);db=fs.getFirestore(app);await authlib.setPersistence(auth,authlib.browserLocalPersistence);sdk={core,authlib,fs};authlib.onAuthStateChanged(auth,u=>{epoch++;user=u;remote=null;choice=false;if(unsub)unsub();unsub=null;if(!u){setStatus('Google sign-in','Connect your Google account to synchronize.');return}if(meta.account&&meta.account!==u.uid){setStatus('Account mismatch','Sign out and return to the Google account that originally connected this device. Local data is protected.');return}setStatus('Connected','Google account recognized.');watch();queue(100)});}
+catch(e){setStatus('Connection unavailable',firestoreError(e))}finally{loading=false;updateBadge()}}
+window.stillroomGoogleConnect=()=>{if(!supported){toast('Open the hosted GitHub website in Chrome first.');return}if(!sdk){loadSDK();toast('Loading Google. Tap Continue with Google once it is ready.');return}if(user||signing)return;signing=true;updateBadge();const provider=new sdk.authlib.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});sdk.authlib.signInWithPopup(auth,provider).catch(e=>{setStatus('Google sign-in',firestoreError(e));toast(detail)}).finally(()=>{signing=false;updateBadge()})};
+window.stillroomGoogleDisconnect=async()=>{if(!user||busy){toast('Wait for synchronization to finish.');return}if(!confirm('Sign out of Google? Your planner stays saved on this device. Sign in to the same account to resume.'))return;try{await sdk.authlib.signOut(auth);toast('Google account disconnected. Local data kept.')}catch(e){toast(firestoreError(e))}};
+window.stillroomGoogleInitial=mode=>{if(!choice||!user)return;if(mode==='cloud'&&!confirm('Use the existing cloud planner on this device? Export any important local data first. This does not delete or replace the cloud copy.'))return;if(mode==='merge'&&!confirm('Merge unique entries from this device into your cloud planner? Cloud preferences and established habit definitions are retained. Shared-record differences need your approval.'))return;firstSetup(mode)};
+window.stillroomResolveConflicts=async mode=>{if(!user||!remote||busy||!navigator.onLine||meta.paused){toast('Reconnect and wait for sync to finish first.');return}if(!confirm(mode==='local'?'Keep this device’s version of conflicting records? Other devices will receive it.':'Use the cloud version of conflicting records? Unsynced conflicting local edits will be replaced.'))return;const gen=epoch;busy=true;try{await freshRemote();if(gen!==epoch)return;markChanges();const old=cleanMap(meta.conflicts);const rec=encode(state);for(const k of Object.keys(old)){if(mode==='local'){const current=rev(remote,k);if(current===null)delete meta.base[k];else meta.base[k]=current;delete meta.conflicts[k];meta.dirty[k]=uid()}else{if(remote[k]&&!remote[k].deleted)rec[k]=remote[k].value;else delete rec[k];delete meta.dirty[k];delete meta.conflicts[k];if(rev(remote,k)===null)delete meta.base[k];else meta.base[k]=rev(remote,k)}}if(mode==='cloud'&&!apply(rec))return;persist();setStatus('Pending','Conflict choice saved.');}catch(e){setStatus('Sync pending',firestoreError(e))}finally{busy=false}queue(80)};
+window.paintSyncBadge=updateBadge;window.stillroomChanged=()=>{markChanges();if(meta.ready&&!meta.paused){if(!busy)setStatus(navigator.onLine?'Pending':'Offline','Progress saved locally.');queue(900)}};
+window.stillroomSyncNow=syncNow;window.stillroomSyncPause=()=>{meta.paused=!meta.paused;persist();if(meta.paused){if(unsub)unsub();unsub=null;setStatus('Sync paused','Your edits stay on this device.')}else{remote=null;watch();queue(50)}};
+window.addEventListener('online',()=>{if(!sdk)loadSDK();else{remote=null;watch();queue(200)}});window.addEventListener('offline',()=>setStatus('Offline','Your changes stay on this device.'));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(!sdk)loadSDK();else if(user){if(!unsub)watch();queue(100)}}});
+window.addEventListener('storage',e=>{if(e.key===STATE&&!busy&&canApply()){try{const v=JSON.parse(e.newValue);if(v&&typeof v==='object'){state={...defaults(),...v};meta={...meta,...JSON.parse(localStorage.getItem(META)||'{}')};render();queue(1000)}}catch{}}});
+updateBadge();if(supported&&navigator.onLine)loadSDK();else setStatus(supported?'Offline':'Offline file',supported?'Planner works locally until you reconnect.':'Open the GitHub Pages app for Google sync.');
 })();
