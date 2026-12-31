@@ -1,8 +1,61 @@
-STILLROOM V10.8.2 — ANIMATED LIBRARY + GOOGLE SYNC FOR GITHUB PAGES
+STILLROOM V11.1 — SIMPLIFIED NAVIGATION + GOOGLE SYNC
+====================================================
+
+Navigation-only update to V11. The sidebar now has five expandable groups:
+Planning, Daily rhythms, Study & work, Personal growth, and Personal space.
+Today, Quick capture, Money, and Settings stay directly accessible. Only one
+category expands at a time; visiting a page automatically opens its category.
+Favorites can pin up to three pages (initially Study & career, Gentle Rhythms,
+and Focus room). Tap Edit beside Favorites to customize them or unpin all.
+The sidebar collapse button or top Menu button switches desktop/landscape
+layouts between full and compact icon mode. Tapping a category in icon mode
+temporarily expands it; choosing a page returns to icon mode. On phones and
+portrait tablets the menu opens as a drawer; tap X, the backdrop, or Escape to
+close it. Navigation preferences are device-local, independent of planner data
+and Google sync. Existing saved progress, JSON backups, journal, yearbook,
+and Firebase project settings are unchanged. Export a backup before installing
+the new files together on GitHub Pages.
+
+PREVIOUS RELEASE NOTES
+----------------------
+STILLROOM V11 — YEARBOOK / THE ART OF BECOMING + GOOGLE SYNC
+
+WHAT IS NEW
+- Reflect > Yearbook: open a customizable clothbound yearbook and reflect in four chapters, with ten interactive activities. Create earlier or later yearbooks and keep them side by side. A dismissible reminder appears on Today from December 24 through January 10.
+- Add memories, lessons, then/now portraits, release notes, a personalized declutter checklist, five gratitude messages, six goals, five learning intentions, a future-self letter and a video. All text, compressed photos, cover styles and completion states save on this device and participate in the existing Google per-record sync. Linked tasks, goals, vision cards, and Study & career items are created only when requested. No personal answers are prefilled.
+- Choose when your time capsule opens. This is a visual lock you can intentionally override, not encryption or a security boundary.
+- A local future-self video (up to 100 MB) uses browser IndexedDB. Actual video files do not sync, are not in JSON backups, and may be lost if browser storage is cleared. Keep the original video and optionally save a private cloud link. The video metadata and URL participate in sync.
+- Optional Lo-fi uses the previously bundled original WAV; it is off until requested. Reduced-motion preferences are respected.
+- Back up your existing data as JSON. Replace all GitHub Pages files together, use the same version on every device, and keep the existing Firebase settings. The ChatGPT preview is local-only and separate from your production Firebase; no real-account synchronization was tested.
+
+PREVIOUS RELEASE NOTES
+
+STILLROOM V10.10 — LETTERS TO MYSELF + GOOGLE SYNC FOR GITHUB PAGES
 
 This upgrade uses the V10 Google Sync GitHub build you have already configured. It preserves Adaptive Daily Planner, the living garden, animated iced hydration, existing themes, planning, library, journals, habits, money and JSON backup features. No actual personal study or planner entries are embedded.
 
-WHAT'S NEW — V10.8.2
+WHAT'S NEW — V10.10
+- Journal now opens a year of twelve illustrated monthly mailboxes. Tap one to reveal its envelopes, then tap an envelope to open the letter with an unfolding seal/paper animation. Choose Edit or Seal & put away.
+- Mailbox color, shape, nameplate, decoration and photo preview are customizable for each month. Stationery Studio sets your preferred style for new letters; each letter can be individually customized.
+- Mood, prompts, gratitude, category, tags, multiple letters per date, photo captions, favorites, and year/search/portfolio/favorite filters are supported. Existing journal IDs and original day-based photos are retained; old photos are associated with the first letter of their day until edited. Edits retain old photo IDs. Photos are compressed. Keep originals separately and avoid identifiable student images without permission.
+- Caveat handwriting is bundled as journal-handwriting.woff with its SIL Open Font License. Letters can use a readable font instead. Reduced-motion is available via Stationery Studio or system preference.
+- Export a JSON backup before updating. Upload all files (including the new font and existing focus-lofi.wav) to the same GitHub Pages location. Google sync uses the existing per-record format, with stationery settings in a new preference record. Use the same release on all devices. The ChatGPT-hosted preview is separate and local-only, not connected to your Firebase account.
+
+PREVIOUS VERSION — V10.9.1
+- Original one-minute instrumental lo-fi track “Window Seat”, included as focus-lofi.wav (32 kHz stereo PCM16 WAV, lightly faded at the boundary). Play it from Focus room > Soundscape > Lo-fi music or from the Lo-fi toggle on the timer, including Quiet Mode.
+- Music is opt-in, loops automatically, and can be paused or switched to rain/brown noise or silence. One soundscape plays at a time. The volume slider controls the active soundscape. Playback is independent from the focus timer.
+- Upload focus-lofi.wav alongside index.html, app.js, sync.js, style.css, sw.js and all other files. The offline shell caches the WAV on installation/update, including audio byte-range playback; no external music service or additional Firebase cost. For offline listening, first load the updated app online and wait for its offline cache to finish. Keep the WAV beside Stillroom.html if opening that local standalone file.
+- Actual background playback is subject to device/browser limits. No automatic music starts and audio/volume are device-local.
+
+PREVIOUS VERSION — V10.9
+- Plan > Focus room: distraction-light workspace with a shared dashboard countdown, optional quiet mode, animated sunlit desk, rainy window and midnight study atmospheres.
+- Choose 15, 25, 50 or 90 minutes, or a custom duration from 1–180 minutes. Default focus/short break/long break: 25/5/15 minutes. Set your own lengths and daily goal (default 60 minutes). Pause, resume, restart, or finish early to save elapsed whole minutes (minimum 1). Breaks do not count as focus.
+- Focus on a planner task or choose a category, including LET, Mandarin, lesson planning, instructional materials and commissions. Linked tasks can be marked done explicitly. Optional categorized study records are automatically created in Study & career; no internship attendance or habit completion is fabricated. Focus history, daily/weekly totals and notes are saved; no missed-session penalties.
+- Park distracting thoughts and add reflections. Optional locally generated rain/brown noise and a quiet completion chime require no streaming or new services. Quiet mode hides the app navigation but does not block other apps or websites.
+- Completed sessions and focus settings use the existing Google sync. Running timers, unsaved notes, and volume are device-local. Use one timer in one tab/device at a time. The clock reconciles elapsed time when the app resumes; background alarms and audio are not guaranteed. Browser UI and simulated local sync tested; real Google sign-in and physical phone/tablet audio were not retested.
+- Back up the JSON and replace all GitHub Pages files together when ready. No production data is embedded in the ChatGPT preview.
+
+PREVIOUS VERSION — V10.8.2
 - Three Library sections now use animated book spines, a miniature DVD, and a folder with papers, with a selected-tab highlight and responsive layout.
 - Open a film or audiobook: its disc slides out and rotates continuously, including the printed artwork, while the case remains stationary. The disc spins automatically by default, with a small pause/resume control.
 - Other animations respect reduced-motion preferences. The disc still spins on opening as requested; use its pause button to stop rotation.
@@ -124,3 +177,16 @@ LIMITATIONS
 - Firebase configuration and JavaScript logic were checked locally, including simulated initial connect, second-device join, offline changes, different-record merge, conflict choice, deletion and large record chunking. Actual Google login, Firebase permissions and two real devices must be verified after publishing. The previous website was not overwritten by this delivery.
 - V10.4 internship and lesson-plan logic passed simulated DOM tests, including projection, attendance, garden growth, lesson editing, demo credit, materials readiness and export. All new sync collections passed simulated multi-device synchronization tests with existing planner records. Generated DOCX files opened and rendered in LibreOffice and were inspected. A real browser UI rendering test was unavailable; verify the layouts, browser print/download flow and live synchronization on your phone/tablet after deployment.
 
+
+
+V11.2 — THE ART OF BECOMING
+Activate your optional 2027 Mandala from Personal growth > Life roadmap.
+The 64 actions, quarterly priorities, starter selections and reflections are saved
+alongside your existing year plan. Goals and Money use existing actual records.
+Linked internship, reading, savings, earned income and study data are not duplicated.
+Manual or qualitative milestones require your own check-in. No new garden penalty.
+The vision wall uses your existing vision pins; drag or move them between strings,
+select paper/clip/font/decoration styles, and connect pins to Mandala actions.
+Uploaded photos use existing compressed local storage and Google sync; quota limits apply.
+This package contains an optional personalized 2027 plan in its source. Review before
+publishing publicly or selling. Keep a JSON backup before replacing your GitHub files.
