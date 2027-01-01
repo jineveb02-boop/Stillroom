@@ -1,3 +1,104 @@
+STILLROOM V11.8 — THE FREELANCE STUDIO + GOOGLE SYNC
+==================================================
+- Study & work > Freelance studio: project folders, commissions, digital
+  products, private portfolio, pricing, clients and insights.
+- The Money hub and studio share commission records, earned income and
+  payments. A quote is not earned income; record actual payments or sales
+  when received. No automated invoicing, checkout or external payment.
+- Choose your own service rates and quote additions; quote summaries can
+  be copied or saved as a commission.
+- Create or reuse a linked task for the adaptive planner and Focus Room.
+  Record manual creative time only for time not already logged in Focus Room.
+- Link reference photos, small files (up to 250 KB), larger cloud files
+  by URL, revisions, client contacts, tags and creative portfolio pieces.
+- The studio references the existing shared income target and laptop fund.
+  The default monthly earned-income target is PHP 3,500 for unset targets.
+- New data participates in the existing JSON backup and per-record sync;
+  real Google/Firebase sign-in was not tested. Back up your data before updating.
+
+STILLROOM V11.7 — THE RHYTHM OF EVERYDAY LIFE + GOOGLE SYNC
+==========================================================
+Planning > Daily planner
+- Choose Survival, Balanced or Flourishing. Duty-day capacities default to
+  30, 75 and 120 minutes; free days use the original 90, 180 and 300.
+  Actual free time limits suggestions. Change capacity and hours anytime.
+- Plan my day ranks tasks, study checklist items, upcoming lesson plans and
+  accepted/in-progress commissions. Active quarterly roadmap starters appear
+  as links. Suggested work begins an hour after internship; no reservations
+  are written until you approve. The default work window ends at 8 PM.
+- Replan my day replaces only future, unstarted adaptive blocks after review.
+  Prior appointments, completed work and real deadlines are preserved.
+- Brain dump sorts thoughts into tasks or notes; Just start opens a five-minute
+  Focus Room session; Gentle rollover changes work dates, not deadlines.
+- Tomorrow, gently shows the next duty and due work beside the existing
+  evening prep checklist. Life Report > Daily Rhythms includes opted-in plans.
+- Local rules only; no AI subscription or separate planner penalties.
+- Export JSON first before replacing GitHub Pages files; retain Firebase settings.
+  Actual Google/Firebase account sync was not exercised in browser QA.
+
+STILLROOM V11.6 — INTERNSHIP RHYTHM + GOOGLE SYNC
+================================================
+
+- Planning > Daily planner: a recurring 7:30 AM–5:30 PM internship
+  reservation starts January 4, 2027, using the internship duty weekdays
+  (Monday–Friday by default). It also appears on Calendar, Today and
+  Weekly planner. Suggested work blocks avoid the reserved time.
+- Tap Change this day on a date, or click the internship item in the
+  calendar. Mark No class, Holiday, Class suspended or No duty to release
+  that date only; use Regular schedule to restore it. Special duty adds
+  a normally free date. Add an optional reason. These are manual overrides,
+  not automatic holiday or school-announcement detection.
+- The gear beside the planner block allows changing its hours, pausing
+  the series or defining an optional last planner date. It otherwise
+  automatically stops after actual credited hours reach the requirement.
+- The existing official attendance/DTR settings are unchanged. Your
+  336-hour target counts actual recorded attendance, not calendar time.
+  The attendance projection and transport forecast exclude planned no-duty
+  days. Existing attendance logs, tasks, commitments and personal calendar
+  events are retained; any conflicting existing appointments are flagged.
+- The new planner preferences and per-date overrides participate in JSON
+  backups and the existing Google per-record sync. The preview is local
+  only; actual Firebase account synchronization was not tested.
+- Export a JSON backup and replace all GitHub Pages files together,
+  retaining your Firebase configuration.
+
+PREVIOUS RELEASE NOTES
+----------------------
+
+STILLROOM V11.5 — A LIFE WELL LIVED + GOOGLE SYNC
+================================================
+
+Find Life report under Personal growth or from the compact A life in bloom
+card on Today. Customize the shortcut within Dashboard Studio.
+
+- The living report derives from your existing logs, with week, month,
+  quarter and year views. Choose Gentle (default) or Detailed. Tap the
+  eight petals to explore each area of the current yearly Mandala roadmap
+  and related period activity, reflections and hub links. Petals are not
+  wellness scores or historical snapshots.
+- Habit herbarium gives each habit a botanical card. Inspect its dated
+  history, including protected rest, missed commitments and returns.
+  No additional penalty system has been added.
+- Existing Reading/Read/Read a novel habits migrate to a simple check-off
+  from the upgrade date. Historical page logs and prior completion
+  targets are retained. Choose Check off, Quantity, Duration or Occasion
+  when creating/editing a habit. Optional reading-library page records
+  remain separate; a library reading log can mark the daily habit.
+- Sunday reset links to the weekly report, and Yearbook links to the annual
+  report. Monthly postcards are available throughout the year. Choose
+  journal photos, write reflections, print or save as PDF using the browser,
+  and choose Keep this postcard to freeze a snapshot intentionally. The
+  report otherwise remains live, even for past periods.
+- Report reflections/snapshots participate in the existing per-record
+  sync and JSON exports. Display preference is device-local.
+- Export a JSON backup before upgrading. Replace all GitHub Pages files
+  together (including sw.js), retain existing Firebase configuration,
+  and use the same version across devices. The ChatGPT preview is local
+  only; actual Google-account sync was not tested in this revision.
+
+PREVIOUS RELEASE NOTES
+----------------------
+
 STILLROOM V11.1 — SIMPLIFIED NAVIGATION + GOOGLE SYNC
 ====================================================
 
@@ -190,3 +291,40 @@ select paper/clip/font/decoration styles, and connect pins to Mandala actions.
 Uploaded photos use existing compressed local storage and Google sync; quota limits apply.
 This package contains an optional personalized 2027 plan in its source. Review before
 publishing publicly or selling. Keep a JSON backup before replacing your GitHub files.
+
+V11.3 — CINEMA SCENE ARCHIVE
+Library > Cinema > open a title > Scene archive. Series have a whole-series archive
+and separate season/episode journals. Film scenes have their own archive.
+Save up to three screenshots or photos per scene, a timestamp, a quote, character,
+personal thoughts, tags, a favorite flag and a link. Photos are compressed to
+reduce device and cloud storage use. Edit, move, search and filter saved scenes.
+Watch progress remains separate from saving or browsing scenes.
+Optional uploaded video clips (up to 50 MB each) are stored in IndexedDB on this
+browser only, not in the JSON backup or Firebase. Save originals separately;
+use video links when you need access across devices. Actual clip playback depends
+on browser codec support. Photos, metadata, notes and links go through the existing
+JSON backup and Google sync system; cloud and browser quotas still apply.
+Update every device to V11.3 and keep a JSON backup before replacing GitHub files.
+Scene separation and text/link saving were checked in the local preview browser;
+automated tests covered film/episode separation, archive modifications, validation,
+backup and simulated sync. Actual signed-in device-to-device sync and video upload/
+playback need testing on your devices.
+
+STILLROOM V11.4 — THE CONNECTED MIND
+----------------------------------
+Personal space > Knowledge garden replaces Notes and keeps existing notes.
+Notes, Tags, Graph and All entries provide a shared catalog across the library,
+scene and annotation collections, journal, goals, tasks, projects and study hub.
+Use comma-separated tags or nested names such as Literature/Feminism. Tags are
+case-insensitive and may be renamed/merged. Add direct connections from an
+entry's Connections editor, or use [[Exact title]] when the target is unique.
+Journal letters are excluded from the graph unless explicitly included. Other
+records can be hidden from the graph via their Connections editor. The graph
+has all/topic/local scope, type and search filters, node details, dragging,
+zoom and expand. To keep devices responsive, the graph shows up to 180 nodes
+at once; use filters for larger collections. Drag placement is session-only.
+Existing data is retained; graph links are based on original records, not copies.
+Tags and explicit links are included in JSON backups and existing per-record
+Google sync. Before replacing files, export your current JSON backup. Keep
+your existing Firebase configuration; live account sync was not tested here.
+The ChatGPT preview continues to use its own local data as before.

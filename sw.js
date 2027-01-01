@@ -1,5 +1,5 @@
 /* Scope-aware offline shell for GitHub Pages and installed Stillroom. */
-const ROOT=new URL(self.registration.scope),CACHE='stillroom-google-v11-'+ROOT.pathname+'-20261231-mandala-v112';
+const ROOT=new URL(self.registration.scope),CACHE='stillroom-google-v11-'+ROOT.pathname+'-20261231-studio-v118';
 const ASSETS=['./','index.html','style.css','app.js','sync.js','manifest.webmanifest','icon-192.png','icon-512.png','editorial.woff','favicon.svg','focus-lofi.wav','journal-handwriting.woff'].map(x=>new URL(x,ROOT).href);
 const PATHS=new Set(ASSETS.map(x=>new URL(x).pathname));
 const SDK_CACHE='stillroom-google-sdk-13.5.1';
